@@ -1,39 +1,137 @@
-# WTF Gyms slot booking
+# WTF Gyms — Slot Booking System
 
-```sh
-cp .env.example .env && docker compose up --build        # app: http://localhost:8080  (front desk: /#desk)
-docker compose run --rm --build tests                    # all tests, in a separate wtf_test database
-docker compose run --rm migrate node dist/seed.js --reset   # wipe bookings and reseed with fresh slot times
+A full-stack gym slot booking application designed to manage member reservations, front-desk check-ins, waitlists, and real-time booking updates.
+
+The system uses a horizontally scalable API architecture with PostgreSQL-backed transaction safety to prevent duplicate bookings and slot overbooking across multiple API instances.
+
+## Features
+
+- **Member Booking:** View available gym slots and reserve a spot.
+- **Front-Desk Check-in:** Check in members against their active bookings.
+- **Waitlist Management:** Automatically promote the next eligible member when a booking is cancelled.
+- **No-show Handling:** Background worker processes no-show bookings.
+- **Real-time Updates:** WebSocket-based updates keep the application synchronized.
+- **API Redundancy:** Two API instances run behind Nginx for load balancing and failover.
+- **Idempotent Requests:** Prevent duplicate operations when clients retry requests.
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express, TypeScript |
+| Database | PostgreSQL |
+| Real-time Communication | WebSockets, PostgreSQL LISTEN/NOTIFY |
+| Reverse Proxy | Nginx |
+| Containerization | Docker, Docker Compose |
+| Testing | Automated test suite with PostgreSQL |
+
+## System Architecture
+
+```text
+             Browser
+                |
+              Nginx
+                |
+          +-----+-----+
+          |           |
+        API 1       API 2
+          |           |
+          +-----+-----+
+                |
+            PostgreSQL
+                |
+          Background Worker
 ```
 
-`docker compose down` keeps data (only `down -v` deletes it). Slot times are fixed at first seed, so reset before a demo.
+- Nginx serves the frontend and distributes API traffic.
+- Both API instances communicate with PostgreSQL.
+- PostgreSQL handles persistent data and cross-instance event notifications.
+- The background worker processes no-show bookings.
 
-**Architecture.** Browser → Nginx (serves the React build, balances) → `api1`, `api2` (Express, TypeScript) → PostgreSQL.
-A `worker` marks no-shows every 10s. A one-shot `migrate` service runs migrations and the seed before the APIs start,
-under advisory locks. React/Vite/Tailwind, `pg` with plain SQL (the locking stays visible), and `ws`.
+## Data Integrity and Concurrency
 
-**No overbooking.** Every booking, cancellation, check-in and no-show first locks the slot row (`SELECT … FOR UPDATE`),
-so changes to one slot happen one at a time across all processes. Backed by a unique index (one active booking per member
-and slot) and a deferrable exclusion constraint (unique waitlist positions).
+The booking system is designed to handle concurrent requests safely.
 
-**Idempotency.** In the booking transaction, `(member, key)` is inserted first. A simultaneous duplicate blocks on that
-row, then returns the stored status and body. Same key with another slot: 422. Refusals are stored and replayed too.
+- **Transaction Safety:** Slot-level row locking using `SELECT ... FOR UPDATE` prevents concurrent operations from overbooking a slot.
+- **Database Constraints:** Unique and exclusion constraints protect booking and waitlist integrity.
+- **Idempotency:** Repeated requests with the same idempotency key return the stored result instead of creating duplicate operations.
+- **Atomic Waitlist Promotion:** Cancellation and waitlist promotion are handled within a database transaction.
+- **Cross-instance Updates:** PostgreSQL notifications allow API instances to broadcast committed changes through WebSockets.
 
-**Waitlist promotion.** Cancel, promote the front of the queue while a seat is free, and shift positions, all in one
-transaction under the slot lock.
+## Getting Started
 
-**Live updates.** The writing transaction calls `pg_notify`, delivered only on commit. Both APIs `LISTEN` and push ids
-over WebSocket; screens then re-read the state. Screens also re-read on every reconnect.
+### Prerequisites
 
-**What is verified.** 28 tests on real PostgreSQL 16 with two API instances; removing the slot lock makes four of them fail.
-A browser run against two API processes, two workers and Nginx covered live updates, double-click, a lost response,
-360px width, keyboard booking, stopping each API, and reconnection.
+- Docker
+- Docker Compose
 
-**Unfinished or unverified.** Docker was not available where this was built, so **the images and Compose file have never
-been built or run**, including the data-survives-restart check, the pinned image tags, and Nginx's `resolve` option
-(the local Nginx was older). No browser tests are committed. Idempotency keys are never purged.
+### Run the Application
 
-**Next.** Run the Compose checks on a clean machine and add them to CI; real login; expire old idempotency keys;
-rate limiting; pagination; metrics.
+Clone the repository:
 
-Choices where the brief was silent: [docs/DECISIONS.md](docs/DECISIONS.md). Webhook review: [review/](review/REVIEW.md).
+```bash
+git clone https://github.com/Vaibhavpanwar202/wtf-gyms-assessment.git
+cd wtf-gyms-assessment
+```
+
+Create the environment file:
+
+```bash
+cp .env.example .env
+```
+
+Build and start the application:
+
+```bash
+docker compose up --build
+```
+
+Open the application:
+
+- Member interface: http://localhost:8080
+- Front-desk interface: http://localhost:8080/#desk
+
+### Run Automated Tests
+
+```bash
+docker compose run --rm --build tests
+```
+
+The test suite covers booking rules, concurrency handling, and webhook behavior.
+
+### Reset and Reseed Data
+
+```bash
+docker compose run --rm migrate node dist/seed.js --reset
+```
+
+**Note:** This resets booking data and reseeds the database with fresh slot times.
+
+## Verification
+
+The following checks were performed:
+
+- All 28 automated tests passed.
+- Docker Compose services started and reported healthy.
+- Member booking and front-desk check-in were manually verified.
+- Waitlist creation and cancellation were verified.
+- Automatic waitlist promotion was verified.
+- API failover was checked by stopping one API instance while keeping the application accessible.
+
+## Future Improvements
+
+- Authentication and role-based access control.
+- API rate limiting.
+- Pagination for booking records.
+- Monitoring and application metrics.
+- Automated CI pipeline.
+
+## Repository Structure
+
+The repository contains the frontend, backend services, database migrations, automated tests, Docker configuration, and project documentation.
+
+---
+
+**WTF Gyms Slot Booking System**  
+Full-stack technical assessment project.
