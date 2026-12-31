@@ -28,21 +28,37 @@ Built with a focus on concurrency safety, reliable booking operations, and API a
 
 **Requirements:** Docker and Docker Compose.
 
+Clone the repository:
+
 ```bash
 git clone https://github.com/Vaibhavpanwar202/wtf-gyms-assessment.git
 cd wtf-gyms-assessment
 ```
 
-Create `.env` using the provided environment example, then start:
+Create the environment file:
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS:**
+
+```bash
+cp .env.example .env
+```
+
+Start the application:
 
 ```bash
 docker compose up --build
 ```
 
-Open:
+Open the application:
 
-- Member interface: http://localhost:8080
-- Front-desk interface: http://localhost:8080/#desk
+- **Member interface:** http://localhost:8080
+- **Front-desk interface:** http://localhost:8080/#desk
 
 ## Tests
 
@@ -75,7 +91,8 @@ The following improvements are outside the current implementation:
 
 ## Project Status
 
-Core booking, check-in, waitlist, real-time update, and API failover workflows have been implemented and manually verified. The automated test suite passed all 28 tests in the latest local run.
+Core booking, check-in, waitlist, real-time update, and API failover workflows have been implemented and manually verified.
+
+The automated test suite passed all 28 tests in the latest local run.
 
 This is a technical assessment project, not a production-hardened deployment.
-
