@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #14213d;
+  --color-muted: #55617a;
+  --color-chalk: #eef1f5;
+  --color-line: #d5dbe5;
+  --color-cobalt: #2440c9;
+  --color-go: #0d7047;
+  --color-wait: #8a5300;
+  --color-stop: #b42318;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-board: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+body { @apply bg-chalk text-ink font-sans antialiased; }
+:focus-visible { outline: 3px solid var(--color-cobalt); outline-offset: 2px; }
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@layer components {
+  .panel { @apply bg-white border border-line rounded-lg; }
+  .btn-primary { @apply btn bg-cobalt text-white hover:bg-ink; }
+  .btn-quiet { @apply btn border border-line bg-white hover:border-ink; }
+  .field { @apply block min-h-11 w-full rounded-md border border-line bg-white px-3 font-medium; }
+}
