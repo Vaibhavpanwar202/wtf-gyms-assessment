@@ -96,3 +96,8 @@ Core booking, check-in, waitlist, real-time update, and API failover workflows h
 The automated test suite passed all 28 tests in the latest local run.
 
 This is a technical assessment project, not a production-hardened deployment.
+## Reset seed data
+
+```bash
+docker compose run --rm migrate node dist/seed.js --reset
+```
