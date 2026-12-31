@@ -11,3 +11,7 @@ no working code, schema, container setup or test to preserve.
 | Unclear in the PDF | Response body shapes beyond the booking fields, idempotency key scope, error codes for cases not listed. Choices are recorded in the README |
 
 For the state after implementation, see "What is verified and what is not" in the README.
+
+## Found and fixed during verification
+- Nginx dropped the `Host` header on `/ws`, so the API rejected every browser WebSocket. API tests connect directly and
+  did not catch it; the browser run did.
